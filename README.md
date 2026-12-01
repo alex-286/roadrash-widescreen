@@ -1,9 +1,30 @@
-# Road Rash Widescreen Patch
+<h3 align="center">
+  <img src="docs/images/logo.webp" alt="Road Rash Widescreen Patch" width="480">
+  <br>
+  Native resolution, true widescreen, higher resolution, a longer view and fixes for the
+  original 1996 PC version of <em>Road Rash</em>, from Windows 95 to Windows 11.
+</h3>
 
-**Native resolution, true widescreen, higher resolution, a longer view and fixes for the
-original 1996 PC version of Road Rash, from Windows 95 to Windows 11.**
+<p align="center">
+  <a href="#requirements"><img alt="Platform: Windows 95 to 11 (x86)" src="https://img.shields.io/badge/platform-Windows%2095%20to%2011%20(x86)-0078D4?style=flat-square&labelColor=30363d"></a>
+  <a href="LICENSE"><img alt="License: GPLv3" src="https://img.shields.io/badge/license-GPLv3-8957e5?style=flat-square&labelColor=30363d"></a>
+  <a href="https://github.com/alex-286/roadrash-widescreen/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/alex-286/roadrash-widescreen?style=flat-square&label=release&color=d29922&labelColor=30363d"></a>
+  <a href="https://github.com/alex-286/roadrash-widescreen/releases/latest"><img alt="Downloads" src="https://img.shields.io/github/downloads/alex-286/roadrash-widescreen/total?style=flat-square&label=downloads&color=2ea043&labelColor=30363d"></a>
+</p>
 
-[Features](#features) · [Fixes](#fixes) · [Requirements](#requirements) · [Installation](#installation) · [Configuration](#configuration) · [Hotkeys](#hotkeys) · [Troubleshooting](#troubleshooting) · [Building](#building) · [Known limitations](#known-limitations) · [Credits](#credits) · [License](#license)
+<p align="center">
+  <a href="#features"><b>Features</b></a> ·
+  <a href="#fixes"><b>Fixes</b></a> ·
+  <a href="#requirements"><b>Requirements</b></a> ·
+  <a href="#installation"><b>Installation</b></a> ·
+  <a href="#configuration"><b>Configuration</b></a> ·
+  <a href="#hotkeys"><b>Hotkeys</b></a> ·
+  <a href="#troubleshooting"><b>Troubleshooting</b></a> ·
+  <a href="#building"><b>Building</b></a> ·
+  <a href="#known-limitations"><b>Known limitations</b></a> ·
+  <a href="#credits"><b>Credits</b></a> ·
+  <a href="#license"><b>License</b></a>
+</p>
 
 A widescreen patch for the Windows 95 version of **Road Rash**. It runs the
 game at your monitor's native resolution with a view that matches its aspect
