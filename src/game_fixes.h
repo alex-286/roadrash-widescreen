@@ -32,7 +32,8 @@
  * - GroundBuildings (on): three building pictures no longer float above
  *   the ground.
  * - FixOdometer (on): the HUD distance no longer wraps to 0 after 25.5.
- * - AllowAltTab (off): Alt+Tab and the Windows keys go to Windows.
+ * - AllowAltTab (off): Alt+Tab and the Windows keys go to Windows, and the
+ *   game waits while another program has the focus.
  *
  * The results of the MIDI calls are always logged.
  *

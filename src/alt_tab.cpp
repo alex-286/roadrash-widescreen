@@ -21,6 +21,10 @@
  * Windows NT and newer handle Alt+Tab before the game gets the keys, so the
  * game's own block (see AllowAltTabWin9x) has no effect there.
  *
+ * On every Windows, the main window is subclassed to report its focus
+ * changes to the background pause (background_pause.cpp), so the game
+ * waits while another program has the focus.
+ *
  * @file alt_tab.cpp
  * @author Alexander Schmidt
  * @copyright Copyright (C) 2026 Alexander Schmidt
@@ -28,6 +32,7 @@
  */
 
 #include "alt_tab.h"
+#include "background_pause.h"
 #include "road_rash_patch.h"
 
 #include <tlhelp32.h>
@@ -173,10 +178,12 @@ static const BYTE kGameKeyboardHookCode[] =
     0x00, 0x00, 0x00, 0x20
 };
 
-/** The game's main window, on Windows 9x. */
+/** The game's main window. */
 static HWND g_gameWindow = NULL;
 /** The game's window procedure that SwitchWindowProc passes on to. */
 static WNDPROC g_gameWindowProc = NULL;
+/** TRUE when SwitchWindowProc gives the switching keys to Windows (9x). */
+static BOOL g_switchKeys = FALSE;
 /** The WH_GETMESSAGE hook of SwitchMessageHook. */
 static HHOOK g_messageHook = NULL;
 /** The number of switching keys and commands written to the log. */
@@ -266,8 +273,9 @@ static LRESULT CALLBACK SwitchMessageHook(int code, WPARAM removal, LPARAM data)
 }
 
 /**
- * Subclass of the main window: gives the switching keys and commands to
- * DefWindowProc and everything else to the game.
+ * Subclass of the main window: on Windows 9x, gives the switching keys and
+ * commands to DefWindowProc; everything else goes to the game. Reports the
+ * focus changes to the background pause.
  *
  * @param [in] window The main window.
  * @param [in] message The message.
@@ -281,7 +289,9 @@ static LRESULT CALLBACK SwitchWindowProc(
     WPARAM wParam,
     LPARAM lParam)
 {
-    if (IsSwitchKey(message, wParam, lParam))
+    LRESULT result;
+
+    if (g_switchKeys && IsSwitchKey(message, wParam, lParam))
     {
         if (message == WM_SYSKEYDOWN || message == WM_KEYDOWN)
         {
@@ -291,20 +301,42 @@ static LRESULT CALLBACK SwitchWindowProc(
         return DefWindowProcA(window, message, wParam, lParam);
     }
 
-    if (IsSwitchCommand(message, wParam))
+    if (g_switchKeys && IsSwitchCommand(message, wParam))
     {
         LogSwitch("AllowAltTab: gave a switching command to Windows.");
         return DefWindowProcA(window, message, wParam, lParam);
     }
 
+    result = CallWindowProcA(g_gameWindowProc, window, message, wParam, lParam);
+
+    // After DirectDraw (which may sit behind this subclass) has handled it.
     if (message == WM_ACTIVATEAPP)
     {
-        LogSwitch(wParam != 0 ?
-            "AllowAltTab: the game has the focus again." :
-            "AllowAltTab: the game lost the focus.");
+        BackgroundPauseActivate(wParam != 0);
     }
 
-    return CallWindowProcA(g_gameWindowProc, window, message, wParam, lParam);
+    return result;
+}
+
+/**
+ * Puts SwitchWindowProc in front of the main window's procedure.
+ *
+ * @param [in] window The main window.
+ * @return FALSE when the window cannot be subclassed.
+ */
+static BOOL SubclassGameWindow(HWND window)
+{
+    if (g_gameWindowProc != NULL)
+    {
+        return TRUE;
+    }
+
+    g_gameWindow = window;
+    g_gameWindowProc = reinterpret_cast<WNDPROC>(SetWindowLongA(
+        window,
+        GWL_WNDPROC,
+        reinterpret_cast<LONG>(SwitchWindowProc)));
+    return g_gameWindowProc != NULL;
 }
 
 /**
@@ -358,7 +390,6 @@ static void AllowAltTabWin9x(DWORD gameBase)
     }
 
     threadId = GetWindowThreadProcessId(window, NULL);
-    g_gameWindow = window;
     g_messageHook = SetWindowsHookExA(
         WH_GETMESSAGE, SwitchMessageHook, NULL, threadId);
     if (g_messageHook == NULL)
@@ -370,11 +401,7 @@ static void AllowAltTabWin9x(DWORD gameBase)
         return;
     }
 
-    g_gameWindowProc = reinterpret_cast<WNDPROC>(SetWindowLongA(
-        window,
-        GWL_WNDPROC,
-        reinterpret_cast<LONG>(SwitchWindowProc)));
-    if (g_gameWindowProc == NULL)
+    if (!SubclassGameWindow(window))
     {
         LogProxyMessage(
             "AllowAltTab stays off: the main window cannot be subclassed.",
@@ -384,6 +411,8 @@ static void AllowAltTabWin9x(DWORD gameBase)
         g_messageHook = NULL;
         return;
     }
+
+    g_switchKeys = TRUE;
 
     // The game unhooks the handle again in WM_DESTROY; NULL makes that a
     // harmless no-op.
@@ -399,7 +428,10 @@ static void AllowAltTabWin9x(DWORD gameBase)
     }
 }
 
-void AllowAltTab(DWORD gameBase)
+/**
+ * Ends the IgnoreAltTab fix of Windows XP and newer.
+ */
+static void EndIgnoreAltTab()
 {
     HMODULE shims;
     HMODULE kernel;
@@ -418,12 +450,6 @@ void AllowAltTab(DWORD gameBase)
     THREADENTRY32 entry;
     DWORD found = 0;
     DWORD ended = 0;
-
-    if ((GetVersion() & 0x80000000) != 0)
-    {
-        AllowAltTabWin9x(gameBase);
-        return;
-    }
 
     shims = GetModuleHandleA("AcGenral.dll");
     if (shims == NULL)
@@ -531,4 +557,45 @@ void AllowAltTab(DWORD gameBase)
     {
         LogAltTab("AllowAltTab: the Alt+Tab block of Windows did not end; Alt+Tab stays blocked.");
     }
+}
+
+/**
+ * Makes the game wait while another program has the focus.
+ *
+ * @param [in] gameBase Module base of ROADRASH.EXE 1.0A.
+ */
+static void PauseInBackground(DWORD gameBase)
+{
+    HWND window = *reinterpret_cast<HWND*>(gameBase + kGameWindowRva);
+
+    if (window == NULL || !IsWindow(window))
+    {
+        LogAltTab("AllowAltTab: the game goes on in the background: its main window was not found.");
+        return;
+    }
+
+    if (!SubclassGameWindow(window))
+    {
+        LogProxyMessage(
+            "AllowAltTab: the game goes on in the background: the main window cannot be subclassed.",
+            NULL,
+            GetLastError());
+        return;
+    }
+
+    BackgroundPauseInstall(gameBase, window);
+}
+
+void AllowAltTab(DWORD gameBase)
+{
+    if ((GetVersion() & 0x80000000) != 0)
+    {
+        AllowAltTabWin9x(gameBase);
+    }
+    else
+    {
+        EndIgnoreAltTab();
+    }
+
+    PauseInBackground(gameBase);
 }

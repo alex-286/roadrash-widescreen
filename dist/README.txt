@@ -150,7 +150,8 @@ RoadRashWidescreen.ini.
   as a 320x240 picture in the middle of a 640x480 screen.
 
 Optional (AllowAltTab=1, off by default): Alt+Tab and the Windows key work
-while the game runs.
+while the game runs. The game waits while another program has the focus,
+and goes on where it stopped when you come back.
 
 
 Hotkeys

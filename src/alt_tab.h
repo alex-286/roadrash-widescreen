@@ -20,7 +20,8 @@
  * the Windows keys for ROADRASH.EXE with the IgnoreAltTab compatibility
  * fix; this ends the keyboard hook of that fix. On Windows 9x the game
  * blocks Alt+Tab itself; this removes its keyboard hook and gives Alt+Tab,
- * Alt+Esc and the Windows keys of its windows to Windows.
+ * Alt+Esc and the Windows keys of its windows to Windows. On both, the game
+ * then waits while another program has the focus.
  *
  * @param [in] gameBase Module base of ROADRASH.EXE 1.0A.
  */
