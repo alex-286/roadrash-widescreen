@@ -1,4 +1,4 @@
-Road Rash Widescreen Patch 1.3.1
+Road Rash Widescreen Patch 1.3.2
 ================================
 
 Native resolution, higher resolution, a longer view and fixes for the

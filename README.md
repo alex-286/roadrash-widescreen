@@ -261,7 +261,7 @@ AllowAltTab=0     ; 0 (default) = Alt+Tab and the Windows key blocked, 1 = Alt+T
 | `FixMusicStop` | The menu music streams from its song file into a DirectSound buffer, which a multimedia timer refills every 50 ms. Before a race, a video or a new song, the game ends the timer and releases the buffer. A refill that is still reading the song file at that moment goes on, writes into the released buffer and crashes the game. This happens rarely, more often on slow disks. With the fix, the game waits until a running refill has finished before it releases the buffer. |
 | `FixOdometer` | The game computes the distance in the cockpit in tenths of a mile (of a kilometer with metric units) but keeps only one byte of it, so the display wraps to 0 after 25.5, which most courses in kilometers pass, and shows 25.x before the start line. The fix keeps the whole value; the display starts at 0.0 and goes up to 999.9. |
 | `SmoothRoad` | The game projects the road ahead segment by segment, starting from the camera's position within its segment. It starts the height and the bend of the first segment in whole units and drops the rest, so the road is up to one unit too high and every segment further ahead a little further to the side. Whenever the whole parts change, the road and its edges jump by a few pixels near the camera (twice as many at 960 lines). The fix adds the dropped parts back to the screen positions of every plain road segment; segments of other kinds are left as the game computes them. |
-| `AllowAltTab` | The compatibility database of Windows (`sysmain.sdb`) applies its IgnoreAltTab fix to `ROADRASH.EXE`. That fix runs a keyboard hook in the game that swallows Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows and menu keys. With `1`, the patch ends the thread of that hook when the game starts DirectDraw, and Windows removes the hook with it; the log says whether it worked. Windows 95/98/ME do not have the fix, but there the game blocks the keys itself: a keyboard hook of its own discards Tab while Alt is held, and its windows keep Alt+Tab, Alt+Esc and the commands for switching from Windows. With `1`, the patch removes that hook and gives these keys and commands of the game's windows to Windows. In both cases the game waits while another program has the focus: the race, its sound and the menu music stop, a video pauses and its window is hidden, and the menus do not start their attract videos. When the game has the focus again, everything goes on where it stopped; the race does not jump ahead. A game over a network or modem keeps running, because the other player's game would not wait. Alt+Tab brings the game back. Tested on Windows 98 SE, and on Windows 11 with the Windows DirectDraw library and with DDrawCompat. |
+| `AllowAltTab` | The compatibility database of Windows (`sysmain.sdb`) applies its IgnoreAltTab fix to `ROADRASH.EXE`. That fix runs a keyboard hook in the game that swallows Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows and menu keys. With `1`, the patch ends the thread of that hook when the game starts DirectDraw, and Windows removes the hook with it; the log says whether it worked. Windows 95/98/ME do not have the fix, but there the game blocks the keys itself: a keyboard hook of its own discards Tab while Alt is held, and its windows keep Alt+Tab, Alt+Esc and the commands for switching from Windows. With `1`, the patch removes that hook and gives these keys and commands of the game's windows to Windows. In both cases the game waits while another program has the focus: the race, its sound and the menu music stop, a video pauses and its window is hidden, and the menus do not start their attract videos. When the game has the focus again, everything goes on where it stopped; the race does not jump ahead. A game over a network or modem keeps running, because the other player's game would not wait. Alt+Tab brings the game back. Tested on Windows 98 SE, and on Windows 11 with the Windows DirectDraw library; Alt+Tab itself also with DDrawCompat. |
 
 ## Hotkeys
 
@@ -275,7 +275,7 @@ AllowAltTab=0     ; 0 (default) = Alt+Tab and the Windows key blocked, 1 = Alt+T
 The patch writes `RoadRashWidescreen.log` to the game folder each time the
 game starts. Each line begins with the time since the game started, in
 seconds. Its first line names the patch version (for example
-`Road Rash Widescreen 1.3.1`). It shows whether the game version was recognized, which display
+`Road Rash Widescreen 1.3.2`). It shows whether the game version was recognized, which display
 mode and filter are used, and, per filter, how the time of a frame is spent.
 Please attach it when reporting a problem.
 
@@ -332,7 +332,7 @@ The script also assembles the release package in `build\release\`: the DLL
 documentation and default settings from [`dist/`](dist/) (`README.txt`,
 `RoadRashWidescreen.ini`), and the license as `LICENSE.txt`. Zip the files
 in that folder for a release, named after the version in [`src/version.h`](src/version.h)
-(for example `RoadRashWidescreen-1.3.1.zip`).
+(for example `RoadRashWidescreen-1.3.2.zip`).
 
 ## Known limitations
 

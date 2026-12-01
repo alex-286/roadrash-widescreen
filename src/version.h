@@ -20,8 +20,8 @@
 /** The minor version: new features. */
 #define RRWS_VERSION_MINOR 3
 /** The patch version: fixes. */
-#define RRWS_VERSION_PATCH 1
+#define RRWS_VERSION_PATCH 2
 /** The whole version as text, "major.minor.patch". */
-#define RRWS_VERSION_STRING "1.3.1"
+#define RRWS_VERSION_STRING "1.3.2"
 
 #endif
