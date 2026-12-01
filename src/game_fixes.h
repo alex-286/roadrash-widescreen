@@ -26,6 +26,8 @@
  *   mapper.
  * - MidiErrorsToLog (on): race music errors go to the log instead of a
  *   hidden message box.
+ * - FixMusicStop (on): stopping the menu music waits for a running refill
+ *   of its buffer, which could crash the game.
  * - FullRateObjects (on): riders and cars in view move every game tick.
  * - FixPunchShadow (on): the first punch frame keeps its shadow under the
  *   bike.

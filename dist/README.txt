@@ -145,6 +145,8 @@ RoadRashWidescreen.ini.
 - The road and its edges move smoothly instead of jumping by a few pixels.
 - When the race music cannot start, the error goes to the log instead of a
   message box that can stay hidden behind the race.
+- The game no longer crashes now and then when the menu music stops, for
+  example at the start of a race.
 - Most screens of newer PCs have no 320x240 mode, and the game crashed at
   the start of a race in its 320x240 full-screen mode. The race now runs
   as a 320x240 picture in the middle of a 640x480 screen.

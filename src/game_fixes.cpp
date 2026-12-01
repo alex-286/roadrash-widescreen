@@ -944,6 +944,95 @@ static void LogMidiErrors()
     LogFix("MIDI errors to the log: a race music error no longer opens a message box.");
 }
 
+/** The game's import slot of timeKillEvent. */
+static const DWORD kTimeKillEventIatVa = 0x004CA934;
+/** The id of the menu music's refill timer (0x463904). */
+static const DWORD kMusicTimerIdRva = 0x00063904;
+/**
+ * Nonzero (DWORD) while the refill timer's callback (0x403A30) runs
+ * (0x46390C).
+ */
+static const DWORD kMusicTimerBusyRva = 0x0006390C;
+/** The longest wait for a running refill, in milliseconds. */
+static const DWORD kMusicRefillWaitLimit = 250;
+
+/** timeKillEvent. */
+typedef MMRESULT (WINAPI *TimeKillEventFn)(UINT);
+
+/** The function the timeKillEvent import slot held. */
+static TimeKillEventFn g_originalTimeKillEvent = NULL;
+
+/**
+ * Replaces the game's timeKillEvent: after the menu music's refill timer
+ * is ended, waits until a refill that runs at that moment has finished.
+ *
+ * The menu music streams through a DirectSound buffer that a multimedia
+ * timer refills every 50 ms (callback 0x403A30). To stop the music
+ * (0x403720, before a race, a video or a song change), the music thread
+ * ends the timer and then releases the buffer (0x4036A0, 0x4037D0).
+ * timeKillEvent does not wait for a callback that already runs, so a
+ * refill that is reading the song file can unlock the released buffer
+ * afterwards and crash the game (seen on Windows 98 at the start of a
+ * race).
+ *
+ * @param [in] timer The timer to end.
+ * @return The result of timeKillEvent.
+ */
+static MMRESULT WINAPI HookedTimeKillEvent(UINT timer)
+{
+    MMRESULT result = g_originalTimeKillEvent(timer);
+
+    if (timer != 0 &&
+        timer == *reinterpret_cast<UINT*>(g_fixesBase + kMusicTimerIdRva))
+    {
+        volatile DWORD* busy =
+            reinterpret_cast<volatile DWORD*>(g_fixesBase + kMusicTimerBusyRva);
+        DWORD start = GetTickCount();
+
+        // (The limit covers a callback that left the flag set, which the
+        // game does when GetCurrentPosition fails.)
+        while (*busy != 0 &&
+            GetTickCount() - start < kMusicRefillWaitLimit)
+        {
+            Sleep(1);
+        }
+    }
+
+    return result;
+}
+
+/**
+ * Makes the menu music wait for a running refill before its buffer is
+ * released (see HookedTimeKillEvent).
+ */
+static void FixMusicStop()
+{
+    LPVOID* slot = reinterpret_cast<LPVOID*>(
+        g_fixesBase - 0x00400000 + kTimeKillEventIatVa);
+    HMODULE winmm = GetModuleHandleA("winmm.dll");
+    FARPROC expected = winmm != NULL ?
+        GetProcAddress(winmm, "timeKillEvent") : NULL;
+    DWORD oldProtection;
+    DWORD ignoredProtection;
+
+    if (expected == NULL || *slot != reinterpret_cast<LPVOID>(expected))
+    {
+        LogFix("Music stop fix stays off: the game's timeKillEvent import is not as expected.");
+        return;
+    }
+
+    if (!VirtualProtect(slot, sizeof(LPVOID), PAGE_READWRITE, &oldProtection))
+    {
+        LogFix("Music stop fix stays off: the import could not be changed.");
+        return;
+    }
+
+    g_originalTimeKillEvent = reinterpret_cast<TimeKillEventFn>(*slot);
+    *slot = reinterpret_cast<LPVOID>(HookedTimeKillEvent);
+    VirtualProtect(slot, sizeof(LPVOID), oldProtection, &ignoredProtection);
+    LogFix("Music stop fix: the menu music no longer crashes the game when it stops.");
+}
+
 /**
  * Gives the next-update tick of a node, every tick for the nodes in view.
  *
@@ -1533,6 +1622,12 @@ void ApplyGameFixes(DWORD gameBase, const CHAR* iniPath)
         GetPrivateProfileIntA("Fixes", "MidiErrorsToLog", 1, iniPath) != 0)
     {
         LogMidiErrors();
+    }
+
+    if (iniPath == NULL ||
+        GetPrivateProfileIntA("Fixes", "FixMusicStop", 1, iniPath) != 0)
+    {
+        FixMusicStop();
     }
 
     if (iniPath == NULL ||
